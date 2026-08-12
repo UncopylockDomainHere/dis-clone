@@ -1,0 +1,21 @@
+{
+  "_comment": "One entry per bridged pair. Copy this file to channels.json and fill in real IDs.",
+  "_howToGetCloneChannelId": "In the clone: Settings → Advanced → enable Developer Mode, then right-click any channel → Copy Channel ID.",
+  "_howToGetDiscordChannelId": "In real Discord: User Settings → Advanced → enable Developer Mode, then right-click any channel → Copy Channel ID.",
+  "_howToGetWebhookUrl": "In real Discord: channel Settings → Integrations → Webhooks → New Webhook → Copy Webhook URL. Needed for clone->Discord messages + real reactions.",
+  "pairs": [
+    {
+      "cloneChannelId": "c_general",
+      "discordChannelId": "PUT_A_REAL_DISCORD_CHANNEL_ID_HERE",
+      "webhookUrl": "https://discord.com/api/webhooks/PUT_YOUR_WEBHOOK_URL_HERE"
+    }
+  ],
+  "_voicePairsInfo": "Optional — live call bridging, run separately via `node voice-bridge.js` (needs extra npm packages, see that file's header comment).",
+  "voicePairs": [
+    {
+      "cloneChannelId": "c_voice_general",
+      "discordGuildId": "PUT_YOUR_DISCORD_SERVER_ID_HERE",
+      "discordVoiceChannelId": "PUT_A_REAL_DISCORD_VOICE_CHANNEL_ID_HERE"
+    }
+  ]
+}
