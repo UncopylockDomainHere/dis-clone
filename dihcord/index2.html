@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <base href="https://cdn.jsdelivr.net/gh/UncopylockDomainHere/dis-clone/dihcord/">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Discord Clone</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
+  <link rel="dns-prefetch" href="https://firebaseinstallations.googleapis.com">
+  <link rel="dns-prefetch" href="https://firebasedatabase.app">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💬</text></svg>">
+  <!-- preload the app scripts so the browser starts fetching them immediately,
+       in parallel with the Firebase SDK, instead of discovering each one only
+       after the previous <script> tag finishes executing. -->
+  <script>
+    (function () {
+      var files = ['config','util','store','crypto','rtc','upload','cropper','soundboard','vencord','bots','components','render','chat','home','voice','settings','modals','app'];
+      var V = window.BUILD_VERSION = '25'; // bump this string whenever you deploy JS changes
+      files.forEach(function (f) {
+        var l = document.createElement('link');
+        l.rel = 'preload'; l.as = 'script'; l.href = 'js/' + f + '.js?v=' + V;
+        document.head.appendChild(l);
+      });
+    })();
+  </script>
+</head>
+<body>
+  <div id="boot"><div class="spinner"></div><p>Did you know: this whole app runs in your browser.</p></div>
+  <div id="auth" class="hidden"></div>
+
+  <div id="app" class="hidden">
+    <nav class="guild-rail" id="rail" aria-label="Servers"></nav>
+    <aside class="sidebar" id="sidebar"></aside>
+    <main class="main" id="main"></main>
+    <aside class="members-panel scroller hidden" id="members"></aside>
+  </div>
+
+  <!-- Firebase SDKs: deferred so they don't block HTML parsing; they still
+       run in document order before the app scripts below since all deferred
+       scripts execute in source order after parsing finishes.
+       Storage is NOT here — see DC.ensureFirebaseStorage() in store.js. It's
+       only ever touched as a rare last-resort upload fallback (after
+       catbox.moe etc. — see upload.js), so eagerly downloading its SDK on
+       literally every single page load, for every user, to maybe use it
+       once in a while, was pure wasted boot latency. Loaded on-demand the
+       first time it's actually needed instead. -->
+  <script defer src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+  <script>
+    /* Load app scripts in order, deferred (non-blocking, parallel fetch,
+       in-order execution). Version pinned to a build id stored in
+       localStorage instead of Date.now(): edits from THIS browser still
+       reload fresh (bumped below), but a normal repeat visit now gets every
+       one of these 18 files served from the browser cache instead of
+       re-downloading all of them on every single page load. */
+    /* Load app scripts in order, in parallel (non-blocking fetch, in-order
+       execution). Version pinned to a build id stored in localStorage
+       instead of Date.now(): edits from THIS browser still reload fresh
+       (bumped below), but a normal repeat visit now gets every one of these
+       18 files served from the browser cache instead of re-downloading all
+       of them on every single page load.
+
+       IMPORTANT: `script.defer = true` does NOTHING on a script element
+       created with document.createElement — the `defer` attribute only has
+       an effect on scripts the HTML PARSER itself discovers in the markup.
+       A dynamically inserted script defaults to async-like behavior: each
+       one executes as soon as ITS OWN download finishes, in whatever order
+       that happens to be — not the order they were appended. That race is
+       exactly what caused "DC is not defined", DC.rtc/DC.db/DC.e2e being
+       undefined, etc: config.js/util.js (which create `window.DC`) could
+       finish downloading AFTER render.js or app.js on a fast connection or
+       warm cache, so later files ran first. Setting `async = false` on a
+       dynamically created script is the standard, spec-guaranteed way to
+       keep them fetching in parallel while still executing in the exact
+       order they were appended — same speed, correct order every time. */
+    (function () {
+      var files = ['config','util','store','crypto','rtc','upload','cropper','soundboard','vencord','bots','components','render','chat','home','voice','settings','modals','app'];
+      var V = window.BUILD_VERSION;
+      var loaded = 0;
+      // Resolves once every app script has finished loading AND executing.
+      // IMPORTANT: dynamically-inserted <script> elements (even with
+      // async=false, which only preserves their execution ORDER relative to
+      // each other) do NOT block the document's DOMContentLoaded event --
+      // that event only waits on parser-inserted scripts. On a cold cache,
+      // slow connection, or just a fast-parsing engine (Chrome reaches the
+      // end of this tiny HTML document almost instantly) DOMContentLoaded
+      // can fire before config.js/app.js etc. have actually run, meaning
+      // window.DC doesn't exist yet. The old code called
+      // DC.store.initCore() straight from the DOMContentLoaded handler with
+      // only an inner try/catch that itself referenced DC again in its
+      // catch block -- so on that race, the very first reference to DC
+      // threw ReferenceError, the catch block's DC.store.loadLocal() threw
+      // the SAME error uncaught, and the boot spinner (#boot) was never
+      // removed. That is the "permanent loading screen" -- a startup race,
+      // not a real hang.
+      window.__scriptsReady = new Promise(function (resolve) {
+        files.forEach(function (f) {
+          var s = document.createElement('script');
+          s.src = 'js/' + f + '.js?v=' + V;
+          s.async = false; // preserve execution order despite parallel fetch
+          s.onload = s.onerror = function () { loaded++; if (loaded === files.length) resolve(); };
+          document.body.appendChild(s);
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
